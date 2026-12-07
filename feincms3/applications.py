@@ -4,6 +4,7 @@ import itertools
 import re
 import sys
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from importlib import import_module
 from types import ModuleType
 
@@ -24,6 +25,7 @@ from feincms3.mixins import ChoicesCharField
 
 
 __all__ = (
+    "AppTranslation",
     "ApplicationType",
     "PageTypeMixin",
     "TemplateType",
@@ -32,6 +34,7 @@ __all__ = (
     "page_for_app_request",
     "reverse_any",
     "reverse_app",
+    "reverse_app_translations",
     "reverse_fallback",
 )
 
@@ -128,6 +131,63 @@ def reverse_app(namespaces, viewname, *args, languages=None, **kwargs):
         )
     ]
     return reverse_any(viewnames, *args, **kwargs)
+
+
+@dataclass(frozen=True)
+class AppTranslation:
+    """
+    The URL of an app view in one language, as returned by
+    :func:`~feincms3.applications.reverse_app_translations`
+    """
+
+    language_code: str
+    url: str
+
+    def get_absolute_url(self):
+        return self.url
+
+
+def reverse_app_translations(namespaces, viewname, *args, **kwargs):
+    """
+    Reverse an app URL in every language with a matching app.
+
+    Returns a list of :class:`~feincms3.applications.AppTranslation` objects,
+    one for each language in ``settings.LANGUAGES`` where ``viewname`` can be
+    reversed. Unlike :func:`~feincms3.applications.reverse_app` it never falls
+    back to another language; languages without the app are left out.
+
+    The objects have a ``language_code`` and a ``get_absolute_url()`` method,
+    so they can be passed to the
+    :func:`~feincms3.templatetags.feincms3.translations_from` template tag.
+    This is useful for views which have no object per language, e.g. list
+    views or objects which hold all languages themselves (translated
+    fields). Arguments are passed on to ``reverse_app``, including ``query``
+    and ``fragment`` on Django 5.2 and later:
+
+    .. code-block:: python
+
+        context["app_translations"] = reverse_app_translations(
+            "articles", "article-detail", kwargs={"slug": article.slug}
+        )
+
+    .. code-block:: html+django
+
+        {% translations_from page.translations.active app_translations as languages %}
+    """
+    return [
+        AppTranslation(code, url)
+        for code, _name in settings.LANGUAGES
+        if (
+            url := reverse_app(
+                namespaces,
+                viewname,
+                *args,
+                languages=[code],
+                fallback=None,
+                **kwargs,
+            )
+        )
+    ]
 
 
 def reverse_fallback(fallback, fn, *args, **kwargs):

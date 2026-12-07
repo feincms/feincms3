@@ -19,6 +19,7 @@ from feincms3.applications import (
     apps_urlconf,
     reverse_any,
     reverse_app,
+    reverse_app_translations,
     reverse_fallback,
 )
 from feincms3.pages import AbstractPage
@@ -151,6 +152,48 @@ def test_apps(client):
         )
         == 1
     )
+
+
+@pytest.mark.django_db
+def test_reverse_app_translations():
+    """The app URL in each language which has the app, without fallback"""
+    for code in ("de", "en"):
+        home = Page.objects.create(
+            title="home",
+            slug="home",
+            path=f"/{code}/",
+            static_path=True,
+            language_code=code,
+            is_active=True,
+        )
+        Page.objects.create(
+            title="blog",
+            slug="blog",
+            language_code=code,
+            is_active=True,
+            page_type="blog",
+            parent_id=home.pk,
+        )
+
+    _del_apps_urlconf_cache()
+    with override_urlconf(apps_urlconf()), override("fr"):
+        translations = reverse_app_translations(
+            "blog", "article-detail", kwargs={"pk": 42}
+        )
+        assert [(t.language_code, t.get_absolute_url()) for t in translations] == [
+            ("en", "/en/blog/42/"),
+            ("de", "/de/blog/42/"),
+        ]
+        assert reverse_app_translations("blog", "unknown") == []
+
+        if django.VERSION >= (5, 2):
+            translations = reverse_app_translations(
+                "blog", "article-list", query={"page": 2}
+            )
+            assert [t.url for t in translations] == [
+                "/en/blog/?page=2",
+                "/de/blog/?page=2",
+            ]
 
 
 def test_reverse():

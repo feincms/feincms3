@@ -182,3 +182,21 @@ the current page):
 
        {% translations_from page.translations.active article.translations.active as languages %}
        {% for lang in languages %} ... {% endfor %}
+
+   Views without an object per language (list views, or objects which hold
+   all languages in translated fields) can use
+   :func:`~feincms3.applications.reverse_app_translations`. It returns the
+   view's URL in every language with a matching app, as objects which
+   ``translations_from`` accepts:
+
+   .. code-block:: python
+
+       def article_list(request):
+           ...
+           context["app_translations"] = reverse_app_translations(
+               "articles", "article-list"
+           )
+
+   .. code-block:: html+django
+
+       {% translations_from page.translations.active app_translations as languages %}
