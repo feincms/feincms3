@@ -6,6 +6,9 @@ Change log
 Next version
 ~~~~~~~~~~~~
 
+7.5 (2026-12-07)
+~~~~~~~~~~~~~~~~
+
 - Added ``feincms3.applications.reverse_app_translations``, which returns the
   URL of an app view in every language with the app (without falling back to
   other languages) as objects for the ``translations_from`` template tag, e.g.
