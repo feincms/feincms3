@@ -15,6 +15,8 @@ Next version
 - Added ``feincms3.applications.load_apps`` and ``load_apps_async`` returning
   the list of applications used by ``apps_urlconf``, for building your own
   middleware.
+- Added the ``audit_plugins`` management command which reports plugin models
+  without admin inline or renderer registration.
 
 7.5 (2026-12-07)
 ~~~~~~~~~~~~~~~~

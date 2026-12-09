@@ -52,6 +52,25 @@ fields and methods in the example above:
    the model fields, the ``related_name`` pattern etc.
 
 
+Auditing plugin registrations
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Each plugin needs an inline in the admin of its content model and a
+registration with the renderer, otherwise its content cannot be edited or isn't
+shown. The ``audit_plugins`` management command reports concrete plugin models
+without admin inline (on any admin site) or without registration with one of
+the renderers passed using ``--renderer``, and renderer registrations of models
+which aren't plugins:
+
+.. code-block:: shell
+
+    ./manage.py audit_plugins --renderer app.pages.renderers.renderer
+
+Plugin models without rows are only listed; plugin models with rows make the
+command fail, so it can be run in CI. Only the static ``inlines`` attribute of
+model admins is inspected, inlines added in ``get_inlines()`` aren't found.
+
+
 .. _richtext-prose-editor:
 
 Rich text
