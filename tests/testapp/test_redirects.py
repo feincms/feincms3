@@ -376,3 +376,15 @@ def test_admin_loads_targets_in_bulk(admin_client, monkeypatch):
     assertContains(response, "/en/about/page-9/")
     # Ten additional targets do not need additional queries
     assert few == many
+
+
+def test_no_select_related_without_relations():
+    # select_related() without arguments would follow every relation
+    reg = redirects.Registration(model=Page, queryset=None, get_host=None)
+    assert reg.get_queryset(None).query.select_related is False
+    assert reg.get_all_queryset().query.select_related is False
+
+    reg = redirects.Registration(
+        model=Page, queryset=None, get_host=None, select_related=("parent",)
+    )
+    assert reg.get_all_queryset().query.select_related == {"parent": {}}

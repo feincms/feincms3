@@ -7,6 +7,9 @@ Next version
 ~~~~~~~~~~~~
 
 - Only showed content types with redirect objects in the redirects changelist.
+- Fixed ``feincms3.redirects`` calling ``select_related()`` without arguments
+  for registrations without ``select_related``: it followed every relation,
+  and Django 6.1 deprecates it.
 
 7.6 (2026-12-09)
 ~~~~~~~~~~~~~~~~

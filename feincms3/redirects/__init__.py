@@ -50,13 +50,18 @@ class Registration:
             qs = self.queryset(request)
         else:
             qs = self.queryset.all()
-        return qs.select_related(*self.select_related)
+        return self._select_related(qs)
 
     def get_all_queryset(self):
         """
         Return a queryset of all instances, e.g. for showing them in the admin
         """
-        return self.model._base_manager.select_related(*self.select_related)
+        return self._select_related(self.model._base_manager.all())
+
+    def _select_related(self, qs):
+        # select_related() without arguments follows every relation (and is
+        # deprecated since Django 6.1)
+        return qs.select_related(*self.select_related) if self.select_related else qs
 
 
 _registry = {}
