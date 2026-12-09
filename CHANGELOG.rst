@@ -6,6 +6,9 @@ Change log
 Next version
 ~~~~~~~~~~~~
 
+7.6.1 (2026-12-09)
+~~~~~~~~~~~~~~~~~~
+
 - Only showed content types with redirect objects in the redirects changelist.
 - Fixed ``feincms3.redirects`` calling ``select_related()`` without arguments
   for registrations without ``select_related``: it followed every relation,
