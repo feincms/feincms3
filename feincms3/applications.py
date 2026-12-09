@@ -31,6 +31,9 @@ __all__ = (
     "TemplateType",
     "apps_middleware",
     "apps_urlconf",
+    "apps_urlconf_async",
+    "load_apps",
+    "load_apps_async",
     "page_for_app_request",
     "reverse_any",
     "reverse_app",
@@ -245,6 +248,43 @@ def _del_apps_urlconf_cache(**kwargs):
 _apps_urlconf_cache = Local()
 request_finished.connect(_del_apps_urlconf_cache)
 
+_APPS_FIELDS = ("path", "page_type", "app_namespace", "language_code")
+
+
+def _apps_queryset():
+    return (
+        _APPS_MODEL._default_manager.active()
+        .without_tree_fields()
+        .exclude(app_namespace="")
+        .values_list(*_APPS_FIELDS)
+        .order_by(*_APPS_FIELDS)
+    )
+
+
+def load_apps():
+    """
+    Returns the list of active applications as ``(path, page_type,
+    app_namespace, language_code)`` tuples, as expected by
+    :func:`~feincms3.applications.apps_urlconf`. The list isn't cached.
+
+    Useful for building your own middleware, e.g. one which filters
+    applications further:
+
+    .. code-block:: python
+
+        request.urlconf = apps_urlconf(apps=[
+            app for app in load_apps() if ...
+        ])
+    """
+    return list(_apps_queryset())
+
+
+async def load_apps_async():
+    """
+    Async version of :func:`~feincms3.applications.load_apps`
+    """
+    return [row async for row in _apps_queryset()]
+
 
 def apps_urlconf(*, apps=None):
     """
@@ -275,17 +315,17 @@ def apps_urlconf(*, apps=None):
 
     The set of applications can be overridden by passing a list of
     ``(path, page_type, app_namespace, language_code)`` tuples.
+
+    The list of applications is cached for the duration of the request.
     """
 
     if apps is None:
         apps = getattr(_apps_urlconf_cache, "cache", None)
-
         if apps is None:
-            apps = _APPS_MODEL._default_manager.active().applications()
             # NOTE! We *could* cache the module_name instead but we'd still
             # have to check if the module actually exists in the local Python
             # process.
-            _apps_urlconf_cache.cache = apps
+            apps = _apps_urlconf_cache.cache = load_apps()
 
     if not apps:
         # No point wrapping ROOT_URLCONF if there are no additional URLs
@@ -295,23 +335,13 @@ def apps_urlconf(*, apps=None):
 
 
 async def apps_urlconf_async(*, apps=None):
+    """
+    Async version of :func:`~feincms3.applications.apps_urlconf`
+    """
     if apps is None:
         apps = getattr(_apps_urlconf_cache, "cache", None)
-
         if apps is None:
-            fields = ("path", "page_type", "app_namespace", "language_code")
-            apps = [
-                row
-                async for row in _APPS_MODEL._default_manager.active()
-                .without_tree_fields()
-                .exclude(app_namespace="")
-                .values_list(*fields)
-                .order_by(*fields)
-            ]
-            # NOTE! We *could* cache the module_name instead but we'd still
-            # have to check if the module actually exists in the local Python
-            # process.
-            _apps_urlconf_cache.cache = apps
+            apps = _apps_urlconf_cache.cache = await load_apps_async()
 
     if not apps:
         # No point wrapping ROOT_URLCONF if there are no additional URLs
@@ -411,18 +441,29 @@ def apps_middleware(get_response):
     the return value of :func:`~feincms3.applications.apps_urlconf` to
     ``request.urlconf``. This middleware should probably be one of the first
     since it has to run before any resolving happens.
+
+    Requests to paths starting with one of the prefixes in the
+    ``FEINCMS3_APPS_MIDDLEWARE_EXCLUDE`` setting (e.g. ``("/static/",
+    "/media/")``) skip loading the applications. Application URLs cannot be
+    resolved or reversed using ``request.urlconf`` in those requests, so only
+    exclude paths which never need them. Do not exclude the admin: its "View
+    on site" links and ``feincms3.redirects`` need the URLs of app objects.
     """
+
+    exclude = tuple(getattr(settings, "FEINCMS3_APPS_MIDDLEWARE_EXCLUDE", ()))
 
     if iscoroutinefunction(get_response):
 
         async def middleware(request):
-            request.urlconf = await apps_urlconf_async()
+            if not (exclude and request.path_info.startswith(exclude)):
+                request.urlconf = await apps_urlconf_async()
             return await get_response(request)
 
     else:
 
         def middleware(request):
-            request.urlconf = apps_urlconf()
+            if not (exclude and request.path_info.startswith(exclude)):
+                request.urlconf = apps_urlconf()
             return get_response(request)
 
     return middleware

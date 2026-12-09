@@ -9,6 +9,12 @@ Next version
 - Added a ``wrap`` keyword argument to ``feincms3.embedding.embed()`` and the
   embedding handlers; ``wrap=False`` returns the ``<iframe>`` without the
   ``<div class="responsive-embed ...">`` wrapper.
+- Added the ``FEINCMS3_APPS_MIDDLEWARE_EXCLUDE`` setting which makes
+  ``apps_middleware`` skip loading applications for requests to the given
+  path prefixes.
+- Added ``feincms3.applications.load_apps`` and ``load_apps_async`` returning
+  the list of applications used by ``apps_urlconf``, for building your own
+  middleware.
 
 7.5 (2026-12-07)
 ~~~~~~~~~~~~~~~~

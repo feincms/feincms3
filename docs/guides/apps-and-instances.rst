@@ -206,3 +206,27 @@ module used for reversing:
     from feincms3.applications import apps_urlconf, reverse_app
 
     reverse_app("articles", "article-list", urlconf=apps_urlconf())
+
+
+Skipping the applications query
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+:func:`~feincms3.applications.apps_middleware` loads the list of active
+applications once per request. Requests to paths which never need
+applications can skip this query:
+
+.. code-block:: python
+
+    FEINCMS3_APPS_MIDDLEWARE_EXCLUDE = ("/static/", "/media/", "/health/")
+
+Application URLs cannot be resolved or reversed using ``request.urlconf`` in
+those requests. Do not exclude the admin: its "View on site" links and
+:mod:`feincms3.redirects` need the URLs of app objects.
+
+If you need a different middleware altogether, e.g. one caching the list of
+applications, use :func:`~feincms3.applications.load_apps` or
+:func:`~feincms3.applications.load_apps_async` to load the list and pass it to
+:func:`~feincms3.applications.apps_urlconf` using its ``apps`` argument. Note
+that ``load_apps`` uses the ``active()`` method of the page manager, which may
+depend on the current request, e.g. on the current site when using
+feincms3-sites; a cache has to take this into account.

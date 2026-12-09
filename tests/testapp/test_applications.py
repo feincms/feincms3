@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import django
 import pytest
+from asgiref.sync import async_to_sync
 from django.core.checks import Error
 from django.core.exceptions import ValidationError
 from django.template import Context, Template, TemplateSyntaxError
@@ -460,3 +461,57 @@ def test_unique_page_types():
 
     finally:
         applications._APPS_MODEL = apps_model
+
+
+def _create_blog():
+    root = Page.objects.create(
+        title="home",
+        slug="home",
+        path="/en/",
+        static_path=True,
+        language_code="en",
+        is_active=True,
+    )
+    return Page.objects.create(
+        title="blog",
+        slug="blog",
+        language_code="en",
+        is_active=True,
+        page_type="blog",
+        parent_id=root.pk,
+    )
+
+
+@pytest.mark.django_db
+def test_load_apps():
+    """load_apps returns the list of active applications"""
+    _create_blog()
+    assert applications.load_apps() == [("/en/blog/", "blog", "blog", "en")]
+    assert async_to_sync(applications.load_apps_async)() == [
+        ("/en/blog/", "blog", "blog", "en")
+    ]
+
+
+@pytest.mark.django_db
+def test_apps_middleware_exclude(settings, rf, django_assert_num_queries):
+    """FEINCMS3_APPS_MIDDLEWARE_EXCLUDE skips loading applications"""
+    _create_blog()
+    settings.FEINCMS3_APPS_MIDDLEWARE_EXCLUDE = ("/static/", "/media/")
+    middleware = applications.apps_middleware(lambda request: request)
+
+    with django_assert_num_queries(0):
+        request = middleware(rf.get("/static/app.js"))
+    assert not hasattr(request, "urlconf")
+
+    request = middleware(rf.get("/en/blog/"))
+    assert request.urlconf.startswith("urlconf_")
+
+    async def get_response(request):
+        return request
+
+    middleware = applications.apps_middleware(get_response)
+    request = async_to_sync(middleware)(rf.get("/media/image.jpg"))
+    assert not hasattr(request, "urlconf")
+    _del_apps_urlconf_cache()
+    request = async_to_sync(middleware)(rf.get("/en/"))
+    assert request.urlconf.startswith("urlconf_")
