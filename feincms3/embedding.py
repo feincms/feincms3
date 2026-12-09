@@ -8,7 +8,7 @@ from urllib import parse
 from django.utils.html import format_html, mark_safe
 
 
-__all__ = ("embed", "embed_vimeo", "embed_youtube")
+__all__ = ("embed", "embed_srf", "embed_vimeo", "embed_youtube")
 
 
 YOUTUBE_RE = re.compile(
@@ -38,52 +38,71 @@ SRF_RE = [
 ]
 
 
-def embed_youtube(url):
+def _wrap(html, provider, wrap):
+    if not wrap:
+        return html
+    return format_html(
+        '<div class="responsive-embed widescreen {}">{}</div>', provider, html
+    )
+
+
+def embed_youtube(url, *, wrap=True):
     """
     Return HTML for embedding YouTube videos or ``None``, if argument isn't a
     YouTube link.
 
     The YouTube ``<iframe>`` is wrapped in a
-    ``<div class="responsive-embed widescreen youtube">`` element.
+    ``<div class="responsive-embed widescreen youtube">`` element unless
+    ``wrap=False`` is passed.
     """
     match = YOUTUBE_RE.search(url)
     if not match:
         return None
     d = match.groupdict()
-    return mark_safe(
-        f'<div class="responsive-embed widescreen youtube">'
-        f'<iframe src="https://www.youtube.com/embed/{d["code"]}?rel=0" '
-        f'frameborder="0" allow="autoplay; fullscreen" '
-        f'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen="">'
-        f"</iframe>"
-        f"</div>"
+    return _wrap(
+        mark_safe(
+            f'<iframe src="https://www.youtube.com/embed/{d["code"]}?rel=0" '
+            f'frameborder="0" allow="autoplay; fullscreen" '
+            f'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen="">'
+            f"</iframe>"
+        ),
+        "youtube",
+        wrap,
     )
 
 
-def embed_vimeo(url):
+def embed_vimeo(url, *, wrap=True):
     """
     Return HTML for embedding Vimeo videos or ``None``, if argument isn't a
     Vimeo link.
 
     The Vimeo ``<iframe>`` is wrapped in a
-    ``<div class="responsive-embed widescreen vimeo">`` element.
+    ``<div class="responsive-embed widescreen vimeo">`` element unless
+    ``wrap=False`` is passed.
     """
     match = VIMEO_RE.search(url)
     if not match:
         return None
     d = match.groupdict()
-    return mark_safe(
-        f'<div class="responsive-embed widescreen vimeo">'
-        f'<iframe src="https://player.vimeo.com/video/{d["code"]}?dnt=1"'
-        f' frameborder="0" allow="autoplay; fullscreen" allowfullscreen="">'
-        f"</iframe>"
-        f"</div>"
+    return _wrap(
+        mark_safe(
+            f'<iframe src="https://player.vimeo.com/video/{d["code"]}?dnt=1"'
+            f' frameborder="0" allow="autoplay; fullscreen" allowfullscreen="">'
+            f"</iframe>"
+        ),
+        "vimeo",
+        wrap,
     )
 
 
-def embed_srf(url):
+def embed_srf(url, *, wrap=True):
     """
-    Return HTML for embedding videos from SRF
+    Return HTML for embedding videos from SRF or ``None``, if argument isn't
+    a SRF link.
+
+    The ``<iframe>`` is wrapped in a
+    ``<div class="responsive-embed widescreen srfplay">`` element unless
+    ``wrap=False`` is passed.
     """
     try:
         match = next(filter(None, (r.search(url) for r in SRF_RE)))
@@ -103,30 +122,38 @@ def embed_srf(url):
     query = parse.urlencode(
         {"urn": f"urn:{business_unit}:{type_}:{id_}", "start": start}, safe=":"
     )
-    return format_html(
-        '<div class="responsive-embed widescreen srfplay">'
-        '<iframe src="//srf.ch/play/embed?{}" '
-        'allowfullscreen frameborder="0" name="" '
-        'allow="geolocation *; autoplay; encrypted-media"></iframe>'
-        "</div>",
-        query,
+    return _wrap(
+        format_html(
+            '<iframe src="//srf.ch/play/embed?{}" '
+            'allowfullscreen frameborder="0" name="" '
+            'allow="geolocation *; autoplay; encrypted-media"></iframe>',
+            query,
+        ),
+        "srfplay",
+        wrap,
     )
 
 
 _default_handlers = [embed_youtube, embed_vimeo, embed_srf]
 
 
-def embed(url, *, handlers=_default_handlers):
-    """embed(url, *, handlers=[embed_youtube, embed_vimeo, embed_srf])
+def embed(url, *, handlers=_default_handlers, wrap=True):
+    """embed(url, *, handlers=[embed_youtube, embed_vimeo, embed_srf], wrap=True)
     Run a selection of embedding handlers and return the first value, or
     ``None`` if URL couldn't be processed by any handler.
+
+    ``wrap=False`` is passed on to the handlers, which then return the
+    ``<iframe>`` without the ``<div class="responsive-embed ...">`` wrapper
+    so that projects can render their own markup. Custom handlers have to
+    accept the ``wrap`` keyword argument to be used with ``wrap=False``.
 
     You could write your own handler converting the URL argument into a plain
     old anchor element or maybe even
     :func:`feincms3.plugins.external.oembed_html` if you wanted to fall back to
     oEmbed.
     """
+    kwargs = {} if wrap else {"wrap": False}
     for handler in handlers:
-        html = handler(url)
+        html = handler(url, **kwargs)
         if html is not None:
             return html
