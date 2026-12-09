@@ -6,6 +6,8 @@ Change log
 Next version
 ~~~~~~~~~~~~
 
+- Only showed content types with redirect objects in the redirects changelist.
+
 7.6 (2026-12-09)
 ~~~~~~~~~~~~~~~~
 

@@ -49,7 +49,11 @@ class RedirectAdmin(admin.ModelAdmin):
         "permanent",
         "created_at",
     ]
-    list_filter = ["is_automatic", "permanent", "content_type"]
+    list_filter = [
+        "is_automatic",
+        "permanent",
+        ("content_type", admin.RelatedOnlyFieldListFilter),
+    ]
     search_fields = ["host", "path", "target_url"]
     readonly_fields = ["is_automatic", "created_at"]
     fieldsets = [
