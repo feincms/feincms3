@@ -6,6 +6,9 @@ Change log
 Next version
 ~~~~~~~~~~~~
 
+7.6 (2026-12-09)
+~~~~~~~~~~~~~~~~
+
 - Added a ``wrap`` keyword argument to ``feincms3.embedding.embed()`` and the
   embedding handlers; ``wrap=False`` returns the ``<iframe>`` without the
   ``<div class="responsive-embed ...">`` wrapper.
