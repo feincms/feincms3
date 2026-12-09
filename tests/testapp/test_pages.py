@@ -13,7 +13,7 @@ from pytest_django.asserts import assertContains, assertRedirects
 from feincms3 import mixins
 from feincms3.mixins import language_matches_parent
 from feincms3.pages import AbstractPage
-from testapp.models import Article, Page
+from testapp.models import Article, Category, Entry, Page
 
 
 def zero_management_form_data(prefix):
@@ -1025,3 +1025,37 @@ def test_language_matches_parent():
     assert language_matches_parent(de, [en, de]) is None
     assert language_matches_parent(de, [de, en]) is not None
     assert Page.tree_rules == [language_matches_parent]
+
+
+@pytest.mark.django_db
+def test_path_mixin():
+    """PathMixin works for models which aren't AbstractPage subclasses"""
+    news = Category.objects.create(slug="news")
+    events = Category.objects.create(slug="events")
+
+    root = Entry.objects.create(category=news, slug="2026")
+    child = Entry.objects.create(category=news, slug="december", parent=root)
+    assert root.path == "/news/2026/"
+    assert child.path == "/news/2026/december/"
+
+    # Descendants are updated
+    root.slug = "y2026"
+    root.is_active = False
+    root.save()
+    child.refresh_from_db()
+    assert child.path == "/news/y2026/december/"
+    assert not child.is_active
+
+    # Clashes are detected within the clash candidates only
+    entry = Entry(category=news, slug="y2026")
+    with pytest.raises(ValidationError) as cm:
+        entry.full_clean()
+    assert "would not be unique" in str(cm.value)
+
+    Entry(category=events, slug="y2026").full_clean()
+
+    other = Entry.objects.create(category=news, slug="other")
+    other.parent = root
+    other.slug = "december"
+    with pytest.raises(ValidationError):
+        other.full_clean()

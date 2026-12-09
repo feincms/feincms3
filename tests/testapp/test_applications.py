@@ -487,6 +487,7 @@ def test_load_apps():
     """load_apps returns the list of active applications"""
     _create_blog()
     assert applications.load_apps() == [("/en/blog/", "blog", "blog", "en")]
+    assert Page.objects.active().applications() == applications.load_apps()
     assert async_to_sync(applications.load_apps_async)() == [
         ("/en/blog/", "blog", "blog", "en")
     ]

@@ -621,6 +621,19 @@ class PageTypeMixin(models.Model):
                     required_fields=["team"],
                 ),
             ]
+
+    Models which don't inherit :class:`~feincms3.pages.AbstractPage` have to
+    provide the following:
+
+    - A ``path`` field (e.g. by using :class:`~feincms3.pages.PathMixin`)
+      and a ``language_code`` field (e.g. by using
+      :class:`~feincms3.mixins.LanguageMixin`).
+    - A ``_clash_candidates()`` method returning the queryset of pages whose
+      app namespaces may clash with this page's (provided by
+      :class:`~feincms3.pages.PathMixin`).
+    - An ``active()`` method on the default manager returning the active
+      pages. :class:`~feincms3.pages.ApplicationsQuerySetMixin` adds the
+      ``applications()`` method of page querysets.
     """
 
     #: Override this to set a different name for the outer namespace.

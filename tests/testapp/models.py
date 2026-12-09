@@ -1,6 +1,7 @@
 from content_editor.models import Region, create_plugin_base
 from django.db import models
 from django.utils.translation import gettext_lazy as _, override
+from tree_queries.models import TreeNode
 
 from feincms3 import redirects
 from feincms3.applications import (
@@ -10,7 +11,7 @@ from feincms3.applications import (
     reverse_app,
 )
 from feincms3.mixins import LanguageAndTranslationOfMixin, MenuMixin, RedirectMixin
-from feincms3.pages import AbstractPage
+from feincms3.pages import AbstractPage, PathMixin
 from feincms3.plugins import external, html, image, richtext, snippet
 
 
@@ -147,6 +148,32 @@ class TranslatedArticle(LanguageAndTranslationOfMixin):
     def get_absolute_url(self):
         with override(self.language_code):
             return reverse_app("translated-articles", "detail", kwargs={"pk": self.pk})
+
+
+class Category(models.Model):
+    slug = models.SlugField(unique=True)
+
+    def __str__(self):
+        return self.slug
+
+
+class Entry(PathMixin, TreeNode):
+    """Page-like model whose paths start with the category's slug"""
+
+    category = models.ForeignKey(Category, on_delete=models.CASCADE)
+    is_active = models.BooleanField(default=True)
+    slug = models.SlugField()
+    path = models.CharField(max_length=1000, blank=True)
+    static_path = models.BooleanField(default=False)
+
+    def __str__(self):
+        return self.slug
+
+    def get_root_path(self):
+        return f"/{self.category.slug}/"
+
+    def _clash_candidates(self):
+        return Entry.objects.filter(category=self.category_id)
 
 
 redirects.register(Page, queryset=Page.objects.active())

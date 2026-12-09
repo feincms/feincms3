@@ -17,6 +17,12 @@ Next version
   middleware.
 - Added the ``audit_plugins`` management command which reports plugin models
   without admin inline or renderer registration.
+- Extracted the path handling of ``AbstractPage`` into
+  ``feincms3.pages.PathMixin`` with a ``get_root_path()`` hook, and the
+  ``applications()`` queryset method into
+  ``feincms3.pages.ApplicationsQuerySetMixin``, for page-like models which
+  cannot inherit ``AbstractPage``. Documented what ``PageTypeMixin`` needs
+  from such models.
 
 7.5 (2026-12-07)
 ~~~~~~~~~~~~~~~~
