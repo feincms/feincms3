@@ -6,6 +6,16 @@ Change log
 Next version
 ~~~~~~~~~~~~
 
+- Renamed the ``audit_plugins`` management command to ``plugin_coverage`` and
+  made it support proxies: Each admin (also of proxy content models) is
+  checked with the content of its ``get_queryset()``, plugin rows are covered
+  by the querysets of the inlines (also of proxy plugins), and ``--renderer
+  path:app_label.model`` checks a renderer against the content in the admin of
+  one model only. Admins without plugin inlines are skipped.
+- Added ``feincms3.plugin_coverage`` with the tools used by
+  ``plugin_coverage`` for checking the content of a subset of the objects in
+  an admin.
+
 7.6.1 (2026-12-09)
 ~~~~~~~~~~~~~~~~~~
 

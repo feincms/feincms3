@@ -52,23 +52,55 @@ fields and methods in the example above:
    the model fields, the ``related_name`` pattern etc.
 
 
-Auditing plugin registrations
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Plugin coverage
+~~~~~~~~~~~~~~~
 
 Each plugin needs an inline in the admin of its content model and a
 registration with the renderer, otherwise its content cannot be edited or isn't
-shown. The ``audit_plugins`` management command reports concrete plugin models
-without admin inline (on any admin site) or without registration with one of
-the renderers passed using ``--renderer``, and renderer registrations of models
-which aren't plugins:
+shown. The ``plugin_coverage`` management command reports plugin rows which
+aren't covered by any inline of the admins of their content model (on any
+admin site), inline models which aren't registered with the renderers passed
+using ``--renderer``, and renderer registrations of models which aren't
+plugins:
 
 .. code-block:: shell
 
-    ./manage.py audit_plugins --renderer app.pages.renderers.renderer
+    ./manage.py plugin_coverage --renderer app.pages.renderers.renderer
 
-Plugin models without rows are only listed; plugin models with rows make the
-command fail, so it can be run in CI. Only the static ``inlines`` attribute of
-model admins is inspected, inlines added in ``get_inlines()`` aren't found.
+Proxies are supported: Each admin is checked with the content returned by its
+``get_queryset()`` method, and plugin rows are covered by the querysets of the
+inlines, e.g. inlines of proxy plugins which filter by type. Admins without any
+plugin inline are skipped. Append the label of a model to only check a renderer
+against the content in the admin of this model, e.g. when each proxy of a
+content model has its own renderer:
+
+.. code-block:: shell
+
+    ./manage.py plugin_coverage \
+        --renderer app.books.renderers.history_renderer:books.historybook \
+        --renderer app.books.renderers.maths_renderer:books.mathsbook
+
+Problems without rows are only listed; problems with rows make the command
+fail, so it can be run in CI. Only the static ``inlines`` attribute of model
+admins is inspected, inlines added in ``get_inlines()`` aren't found. The
+querysets are fetched using a request of a stand-in superuser.
+
+The command uses the tools in :mod:`feincms3.plugin_coverage`, which projects
+can use for their own checks, e.g. of the content of a subset of the objects in
+an admin:
+
+.. code-block:: python
+
+    from feincms3.plugin_coverage import missing_inlines, missing_registrations
+
+    model_admin = admin.site._registry[HistoryBook]
+    parents = HistoryBook.objects.filter(edition=2027)
+    for finding in [
+        *missing_inlines(model_admin, parents=parents),
+        *missing_registrations(history_renderer, model_admin, parents=parents),
+    ]:
+        if finding.rows:
+            print(finding)
 
 
 .. _richtext-prose-editor:
