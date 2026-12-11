@@ -6,6 +6,9 @@ Change log
 Next version
 ~~~~~~~~~~~~
 
+7.7 (2026-12-11)
+~~~~~~~~~~~~~~~~
+
 - Renamed the ``audit_plugins`` management command to ``plugin_coverage`` and
   made it support proxies: Each admin (also of proxy content models) is
   checked with the content of its ``get_queryset()``, plugin rows are covered
