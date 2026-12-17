@@ -12,7 +12,7 @@ license = { text = "BSD-3-Clause" }
 authors = [
   { name = "Matthias Kestenholz", email = "mk@feinheit.ch" },
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 classifiers = [
   "Environment :: Web Environment",
   "Framework :: Django",
@@ -21,7 +21,6 @@ classifiers = [
   "Operating System :: OS Independent",
   "Programming Language :: Python",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
@@ -36,7 +35,7 @@ dynamic = [
 ]
 dependencies = [
   "asgiref>=3.6",
-  "django>=4.2",
+  "django>=5.2",
   "django-content-editor>=10",
   "django-js-asset>=4",
   "django-tree-queries[admin]>=0.29",
@@ -71,7 +70,6 @@ build.targets.sdist.include = [
 ]
 
 [tool.ruff]
-target-version = "py310"
 fix = true
 show-fixes = true
 lint.extend-select = [

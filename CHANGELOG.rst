@@ -6,6 +6,9 @@ Change log
 Next version
 ~~~~~~~~~~~~
 
+- Dropped support for Python 3.10 and Django 4.2. The minimum versions are
+  now Python 3.11 and Django 5.2.
+
 7.7 (2026-12-11)
 ~~~~~~~~~~~~~~~~
 
