@@ -1,7 +1,6 @@
 import sys
 from types import SimpleNamespace
 
-import django
 import pytest
 from asgiref.sync import async_to_sync
 from django.core.checks import Error
@@ -105,19 +104,18 @@ def test_apps(client):
                 == f"/de/publications/{article.pk}/"
             )
 
-            if django.VERSION >= (5, 2):
-                # Forwarding query and fragment params to reverse() works
-                assert (
-                    reverse_app(
-                        (article.category, "articles"),
-                        "article-detail",
-                        kwargs={"pk": article.pk},
-                        languages=["de", "en"],
-                        query={"a": 3},
-                        fragment="world",
-                    )
-                    == "/de/publications/%s/?a=3#world" % article.pk
+            # Forwarding query and fragment params to reverse() works
+            assert (
+                reverse_app(
+                    (article.category, "articles"),
+                    "article-detail",
+                    kwargs={"pk": article.pk},
+                    languages=["de", "en"],
+                    query={"a": 3},
+                    fragment="world",
                 )
+                == "/de/publications/%s/?a=3#world" % article.pk
+            )
 
     response = client.get(f"/de/publications/{article.pk}/")
     assertContains(response, "<h1>publications 0</h1>", 1)
@@ -187,14 +185,13 @@ def test_reverse_app_translations():
         ]
         assert reverse_app_translations("blog", "unknown") == []
 
-        if django.VERSION >= (5, 2):
-            translations = reverse_app_translations(
-                "blog", "article-list", query={"page": 2}
-            )
-            assert [t.url for t in translations] == [
-                "/en/blog/?page=2",
-                "/de/blog/?page=2",
-            ]
+        translations = reverse_app_translations(
+            "blog", "article-list", query={"page": 2}
+        )
+        assert [t.url for t in translations] == [
+            "/en/blog/?page=2",
+            "/de/blog/?page=2",
+        ]
 
 
 def test_reverse():
