@@ -6,6 +6,11 @@ Change log
 Next version
 ~~~~~~~~~~~~
 
+- Fixed the clone view of ``feincms3.admin.TreeAdmin`` to only offer targets
+  from the admin's ``get_queryset()`` and to require change permission on the
+  target. Before, only the source was checked, and cloning could overwrite the
+  fields and content of any node.
+
 7.7 (2026-12-11)
 ~~~~~~~~~~~~~~~~
 

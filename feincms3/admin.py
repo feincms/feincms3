@@ -319,6 +319,7 @@ class CloneForm(forms.Form):
 
         self.fields["target"] = self.instance._meta.get_field("parent").formfield(
             form_class=TreeNodeChoiceField,
+            queryset=self.modeladmin.get_queryset(self.request),
             label=capfirst(_("target")),
             required=True,
             label_from_instance=lambda obj: "{}{}".format(
@@ -371,6 +372,11 @@ class CloneForm(forms.Form):
 
         if target == self.instance:
             raise forms.ValidationError({"target": _("Cannot clone node to itself.")})
+
+        if not self.modeladmin.has_change_permission(self.request, target):
+            raise forms.ValidationError(
+                {"target": _("You do not have permission to change this node.")}
+            )
 
         for field in self.instance._meta.get_fields():
             if self.cleaned_data.get(f"set_{field.name}") and not field.many_to_many:

@@ -13,6 +13,7 @@ from pytest_django.asserts import assertContains, assertRedirects
 from feincms3 import mixins
 from feincms3.mixins import language_matches_parent
 from feincms3.pages import AbstractPage
+from testapp.admin import PageAdmin
 from testapp.models import Article, Category, Entry, Page
 
 
@@ -740,6 +741,45 @@ def test_clone_many_to_many(admin_client):
     assert set(target.related_articles.all()) == set(articles[:2])
     # The source is unchanged
     assert set(source.related_articles.all()) == set(articles[:2])
+
+
+@pytest.mark.django_db
+def test_clone_target_restrictions(admin_client, monkeypatch):
+    """The target has to be in the admin's queryset and changeable"""
+    source = Page.objects.create(
+        title="source", slug="source", language_code="en", is_active=True
+    )
+    target = Page.objects.create(
+        title="target", slug="target", language_code="en", is_active=True
+    )
+    source.testapp_snippet_set.create(
+        template_name="snippet.html", ordering=10, region="main"
+    )
+    clone_url = reverse("admin:testapp_page_clone", args=(source.pk,))
+    data = {"target": target.pk, "set_title": True, "_set_content": True}
+
+    get_queryset = PageAdmin.get_queryset
+    with monkeypatch.context() as m:
+        m.setattr(
+            PageAdmin,
+            "get_queryset",
+            lambda self, request: get_queryset(self, request).exclude(pk=target.pk),
+        )
+        response = admin_client.post(clone_url, data)
+        assertContains(response, "Select a valid choice")
+
+    with monkeypatch.context() as m:
+        m.setattr(
+            PageAdmin,
+            "has_change_permission",
+            lambda self, request, obj=None: obj != target,
+        )
+        response = admin_client.post(clone_url, data)
+        assertContains(response, "You do not have permission to change this node.")
+
+    target.refresh_from_db()
+    assert target.title == "target"
+    assert not target.testapp_snippet_set.exists()
 
 
 def test_default_type_fallback():
