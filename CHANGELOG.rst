@@ -6,6 +6,10 @@ Change log
 Next version
 ~~~~~~~~~~~~
 
+- Fixed the clone view of ``feincms3.admin.TreeAdmin`` to only offer targets
+  from the admin's ``get_queryset()`` and to require change permission on the
+  target. Before, only the source was checked, and cloning could overwrite the
+  fields and content of any node.
 - Dropped support for Python 3.10 and Django 4.2. The minimum versions are
   now Python 3.11 and Django 5.2.
 
