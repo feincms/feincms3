@@ -378,6 +378,19 @@ class CloneForm(forms.Form):
                 {"target": _("You do not have permission to change this node.")}
             )
 
+        if data.get("_set_content") and (
+            missing := self._missing_content_permissions(target)
+        ):
+            raise forms.ValidationError(
+                {
+                    "_set_content": _(
+                        "You do not have permission to replace the following"
+                        " content: %s."
+                    )
+                    % ", ".join(missing)
+                }
+            )
+
         for field in self.instance._meta.get_fields():
             if self.cleaned_data.get(f"set_{field.name}") and not field.many_to_many:
                 setattr(target, field.name, getattr(self.instance, field.name))
@@ -386,6 +399,35 @@ class CloneForm(forms.Form):
         target.full_clean(exclude=[f.name for f in target._meta.get_fields()])
 
         return data
+
+    def _content_inlines(self):
+        for inline_class in self.modeladmin.inlines:
+            inline = inline_class(self.modeladmin.model, self.modeladmin.admin_site)
+            fk = _get_foreign_key(
+                self.modeladmin.model, inline.model, inline.fk_name, can_fail=False
+            )
+            yield inline, inline.get_queryset(self.request), fk
+
+    def _missing_content_permissions(self, target):
+        """
+        Return the names of the content the user may not copy from the source
+        or remove from the target
+        """
+        request = self.request
+        missing = []
+        for inline, _queryset, fk in self._content_inlines():
+            rows = inline.model._default_manager
+            copy = rows.filter(**{fk.name: self.instance}).exists() and not (
+                inline.has_view_or_change_permission(request, self.instance)
+                and inline.has_add_permission(request, target)
+            )
+            remove = rows.filter(**{fk.name: target}).exists() and not (
+                inline.has_view_or_change_permission(request, target)
+                and inline.has_delete_permission(request, target)
+            )
+            if copy or remove:
+                missing.append(str(inline.model._meta.verbose_name_plural))
+        return missing
 
     def process(self):
         target = self.cleaned_data["target"]
@@ -408,17 +450,11 @@ class CloneForm(forms.Form):
             )
 
         if self.cleaned_data.get("_set_content"):
-            for inline in self.modeladmin.inlines:
-                fk = _get_foreign_key(
-                    self.modeladmin.model, inline.model, inline.fk_name, can_fail=False
-                )
-
+            for _inline, queryset, fk in self._content_inlines():
                 # Remove all existing instances
-                inline.model._default_manager.filter(**{fk.name: target}).delete()
+                queryset.filter(**{fk.name: target}).delete()
 
-                for obj in inline.model._default_manager.filter(
-                    **{fk.name: self.instance}
-                ):
+                for obj in queryset.filter(**{fk.name: self.instance}):
                     obj.pk = None
                     setattr(obj, fk.name, target)
                     obj.save(force_insert=True)

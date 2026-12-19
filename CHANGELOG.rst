@@ -6,6 +6,12 @@ Change log
 Next version
 ~~~~~~~~~~~~
 
+- **Security:** "Replace target's content" in the clone view of
+  ``feincms3.admin.TreeAdmin`` requires the permissions to view the copied
+  plugins and to add them to the target, and to view and delete the plugins
+  it replaces. Before, the permission to change both nodes was enough to
+  create and delete plugins of every type. The content is copied and deleted
+  through the inlines' querysets now.
 7.8 (2026-12-17)
 ~~~~~~~~~~~~~~~~
 

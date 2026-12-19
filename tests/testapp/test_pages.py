@@ -2,7 +2,7 @@ import re
 from types import SimpleNamespace
 
 import pytest
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Permission, User
 from django.core.checks import Warning
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
@@ -780,6 +780,62 @@ def test_clone_target_restrictions(admin_client, monkeypatch):
     target.refresh_from_db()
     assert target.title == "target"
     assert not target.testapp_snippet_set.exists()
+
+
+@pytest.mark.django_db
+def test_clone_content_permissions(client):
+    """Replacing content requires the permissions to view, add and delete it"""
+    source = Page.objects.create(
+        title="source", slug="source", language_code="en", is_active=True
+    )
+    target = Page.objects.create(
+        title="target", slug="target", language_code="en", is_active=True
+    )
+    source.testapp_snippet_set.create(
+        template_name="snippet.html", ordering=10, region="main"
+    )
+    target.testapp_richtext_set.create(text="<p>Hello</p>", ordering=10, region="main")
+
+    user = User.objects.create_user("editor", "editor@test.ch", "editor")
+    user.is_staff = True
+    user.save()
+
+    def clone(*permissions):
+        user.user_permissions.set(
+            Permission.objects.filter(
+                codename__in=["view_page", "change_page", *permissions],
+                content_type__app_label="testapp",
+            )
+        )
+        # A fresh instance, the permissions are cached
+        client.force_login(User.objects.get(pk=user.pk))
+        return client.post(
+            reverse("admin:testapp_page_clone", args=(source.pk,)),
+            {"target": target.pk, "_set_content": True},
+        )
+
+    plugin_permissions = [
+        "view_snippet",
+        "add_snippet",
+        "view_richtext",
+        "delete_richtext",
+    ]
+    for permission in plugin_permissions:
+        response = clone(*(p for p in plugin_permissions if p != permission))
+        assertContains(
+            response, "You do not have permission to replace the following content"
+        )
+        assert list(target.testapp_richtext_set.values_list("text", flat=True)) == [
+            "<p>Hello</p>"
+        ]
+        assert not target.testapp_snippet_set.exists()
+
+    response = clone(*plugin_permissions)
+    assertRedirects(response, reverse("admin:testapp_page_change", args=(target.pk,)))
+    assert not target.testapp_richtext_set.exists()
+    assert list(target.testapp_snippet_set.values_list("template_name", flat=True)) == [
+        "snippet.html"
+    ]
 
 
 def test_default_type_fallback():
