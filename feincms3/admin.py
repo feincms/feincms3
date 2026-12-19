@@ -310,6 +310,21 @@ class MoveForm(forms.Form):
 
 
 class CloneForm(forms.Form):
+    """
+    Copy field values and content of a page to another page (the clone view
+    of ``TreeAdmin``)
+
+    Both pages have to be in the admin's ``get_queryset()`` and the user
+    needs the change permission on both. Replacing the target's content also
+    needs the permissions to view, add and delete the plugins concerned.
+
+    The form offers every editable field of the model, also fields the admin
+    hides from the user or shows read-only to them. Cloning only duplicates
+    values which already exist on a page the user may change, without showing
+    them. If that isn't acceptable, override ``TreeAdmin.clone_view`` and use
+    a subclass of this form which removes the fields concerned.
+    """
+
     def __init__(self, *args, **kwargs):
         self.instance = kwargs.pop("obj")
         self.modeladmin = kwargs.pop("modeladmin")
