@@ -6,12 +6,17 @@ Change log
 Next version
 ~~~~~~~~~~~~
 
+- **Security:** The preview example in the documentation of
+  ``feincms3.root.middleware`` checks the permission to view pages instead of
+  ``is_staff``, which also showed inactive pages to staff users without
+  access to pages.
 - **Security:** "Replace target's content" in the clone view of
   ``feincms3.admin.TreeAdmin`` requires the permissions to view the copied
   plugins and to add them to the target, and to view and delete the plugins
   it replaces. Before, the permission to change both nodes was enough to
   create and delete plugins of every type. The content is copied and deleted
   through the inlines' querysets now.
+
 7.8 (2026-12-17)
 ~~~~~~~~~~~~~~~~
 

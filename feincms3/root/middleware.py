@@ -45,9 +45,11 @@ Example code for using this module (e.g. ``app.pages.middleware``):
 Building a preview functionality
 --------------------------------
 
-If you wish that staff users can view a page which isn't active yet, here's how
+If you wish that editors can view a page which isn't active yet, here's how
 to do that. It's basically the same as above except for the fact that the
-queryset function depends on the value of ``request.user.is_staff``.
+queryset function depends on the user's permission to view pages. Checking
+``request.user.is_staff`` isn't enough, staff users may not have access to
+pages in the admin at all.
 
 If you're using feincms3 applications, it may happen that you want to preview
 an application site. This doesn't work without overriding the list of apps
@@ -61,7 +63,7 @@ itself instead of a template file.
 .. code-block:: python
 
     def pages(request):
-        if request.user.is_staff:
+        if request.user.has_perm("pages.view_page"):
             return Page.objects.all()
         return Page.objects.active()
 
