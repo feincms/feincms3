@@ -6,6 +6,9 @@ Change log
 Next version
 ~~~~~~~~~~~~
 
+- Fixed ``feincms3.embedding`` embedding videos for URLs on lookalike
+  hosts (such as ``fakeyoutube.com``) or with overlong video IDs, which
+  were silently truncated to a different video.
 - **Security:** The preview example in the documentation of
   ``feincms3.root.middleware`` checks the permission to view pages instead of
   ``is_staff``, which also showed inactive pages to staff users without

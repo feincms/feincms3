@@ -43,6 +43,17 @@ allowfullscreen=""></iframe></div>"""
     )
 
 
+def test_lookalike_hosts_are_not_embedded():
+    """URLs on lookalike hosts or with overlong IDs aren't embedded"""
+    assert embed("https://fakeyoutube.com/watch?v=dQw4w9WgXcQ") is None
+    assert embed("https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ") is None
+    assert embed("https://example.com/?next=youtube.com/watch?v=dQw4w9WgXcQ") is None
+    assert embed("https://www.youtube.com/watch?v=dQw4w9WgXcQQ") is None
+    assert embed("https://youtu.be/dQw4w9WgXcQextra") is None
+    assert embed("https://fakevimeo.com/12345") is None
+    assert embed("https://vimeo.com/12345abc") is None
+
+
 def test_vimeo():
     """Vimeo video embedding works"""
     assert (

@@ -12,7 +12,7 @@ __all__ = ("embed", "embed_srf", "embed_vimeo", "embed_youtube")
 
 
 YOUTUBE_RE = re.compile(
-    r"""youtu(\.?)be(\.com)?/  # match youtube's domains
+    r"""(?:^|//)(?:[\w-]+\.)*youtu(\.?)be(\.com)?/  # match youtube's domains
         (\#/)? # for mobile urls
         (embed/|shorts/|watch/|live/)?  # match the embed/shorts/watch url syntax
         (v/)?
@@ -20,12 +20,12 @@ YOUTUBE_RE = re.compile(
         (ytscreeningroom\?v=)?
         (feeds/api/videos/)?
         (user\S*[^\w\-\s])?
-        (?P<code>[\w\-]{11})[a-z0-9;:@?&%=+/\$_.-]*  # match and extract
+        (?P<code>[\w\-]{11})(?![\w\-])[a-z0-9;:@?&%=+/\$_.-]*  # match and extract
     """,
     re.IGNORECASE | re.VERBOSE,
 )
 VIMEO_RE = re.compile(
-    r"""vimeo\.com/(video/)?(channels/(.*/)?)?((.+)/review/)?(?P<code>[0-9]+)""",
+    r"""(?:^|//)(?:[\w-]+\.)*vimeo\.com/(video/)?(channels/(.*/)?)?((.+)/review/)?(?P<code>[0-9]+)(?![0-9A-Za-z])""",
     re.IGNORECASE,
 )
 SRF_RE = [
